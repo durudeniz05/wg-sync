@@ -8,6 +8,7 @@ import PutzplanScreen from './src/screens/PutzplanScreen';
 import EinkaufslisteScreen from './src/screens/EinkaufslisteScreen';
 import FinanzenScreen from './src/screens/FinanzenScreen';
 import BudgetScreen from './src/screens/BudgetScreen';
+import { profilVergessen } from './src/state/profilSpeicher';
 
 type Tab = 'putzplan' | 'einkauf' | 'finanzen' | 'budget';
 const TABS: { key: Tab; label: string }[] = [
@@ -18,7 +19,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 function Hauptansicht() {
-  const { aktuellesMitglied } = useApp();
+  const { aktuellesMitglied, setAktuellesMitglied } = useApp();
   const [tab, setTab] = useState<Tab>('putzplan');
 
   // Ohne ausgewähltes Profil wird immer der Profil-Screen gezeigt (UC-01, UC-06).
@@ -26,6 +27,12 @@ function Hauptansicht() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.kopf}>
+        <Text style={styles.kopfText}>👤 {aktuellesMitglied.name}</Text>
+        <TouchableOpacity style={styles.wechseln} onPress={() => { profilVergessen(); setAktuellesMitglied(null); }}>
+          <Text style={styles.wechselnText}>Profil wechseln</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.inhalt}>
         {tab === 'putzplan' && <PutzplanScreen />}
         {tab === 'einkauf' && <EinkaufslisteScreen />}
@@ -57,6 +64,10 @@ export default function App() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   inhalt: { flex: 1 },
+  kopf: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#ddd' },
+  kopfText: { fontSize: 15, fontWeight: '600' },
+  wechseln: { minHeight: 44, justifyContent: 'center' },
+  wechselnText: { fontSize: 14, color: '#2B5C8A' },
   tabLeiste: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#ddd' },
   // NFA-04: Tippflächen mindestens 44 dp hoch, Schrift mindestens 14 sp
   tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' },

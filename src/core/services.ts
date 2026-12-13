@@ -5,6 +5,7 @@ import {
 import { WgRepository } from './repository';
 
 const TAG_MS = 24 * 60 * 60 * 1000;
+export const MIN_MITGLIEDER = 2;
 export const MAX_MITGLIEDER = 8;
 export const MAX_BETRAG_CENT = 1_000_000; // 10.000,00 EUR
 export const ZAHLUNGS_ERINNERUNG_NACH_TAGEN = 3;
@@ -35,6 +36,28 @@ export class ProfilService {
     const m: Mitglied = { id: this.repo.neueId('m'), name: n, reihenfolge: wg.mitglieder.length };
     this.repo.speichereWg({ ...wg, mitglieder: [...wg.mitglieder, m] });
     return m;
+  }
+
+  /**
+   * UC-06: WG mit allen Profilen in einem Schritt einrichten.
+   * Regel (MS2-Feedback): mindestens 2, höchstens 8 Profile; Namen nicht leer und eindeutig.
+   * Bei einem Fehler wird nichts gespeichert.
+   */
+  wgMitProfilenEinrichten(wgName: string, namen: string[]): Mitglied[] {
+    const n = wgName.trim();
+    if (!n) throw new WgSyncFehler('WG_NAME_LEER', 'Der WG-Name darf nicht leer sein.');
+    if (this.repo.ladeWg().mitglieder.length > 0)
+      throw new WgSyncFehler('WG_BEREITS_EINGERICHTET', 'Die WG ist bereits eingerichtet.');
+    const bereinigt = namen.map(x => x.trim()).filter(x => x.length > 0);
+    if (bereinigt.length < MIN_MITGLIEDER)
+      throw new WgSyncFehler('ZU_WENIGE_MITGLIEDER', `Mindestens ${MIN_MITGLIEDER} Profile anlegen.`);
+    if (bereinigt.length > MAX_MITGLIEDER)
+      throw new WgSyncFehler('ZU_VIELE_MITGLIEDER', `Maximal ${MAX_MITGLIEDER} Profile.`);
+    const klein = bereinigt.map(x => x.toLowerCase());
+    if (new Set(klein).size !== klein.length)
+      throw new WgSyncFehler('NAME_DOPPELT', 'Jeder Name darf nur einmal vorkommen.');
+    this.wgEinrichten(n);
+    return bereinigt.map(x => this.profilAnlegen(x));
   }
 
   profilAuswaehlen(mitgliedId: Id): Mitglied {

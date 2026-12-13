@@ -33,6 +33,32 @@ describe('UC-06 WG und Profile einrichten', () => {
   });
 });
 
+describe('UC-06 WG mit mindestens 2 Profilen einrichten', () => {
+  test('KT-06c: WG mit 2 Profilen wird angelegt (Grenzwert)', () => {
+    const repo = new InMemoryRepository();
+    const m = new ProfilService(repo).wgMitProfilenEinrichten('Test-WG', [' Ayşe ', 'Ben']);
+    expect(m.map(x => [x.name, x.reihenfolge])).toEqual([['Ayşe', 0], ['Ben', 1]]);
+    expect(repo.ladeWg().name).toBe('Test-WG');
+  });
+  test('KT-06d: weniger als 2 Profile werden abgelehnt, nichts gespeichert', () => {
+    const repo = new InMemoryRepository();
+    const p = new ProfilService(repo);
+    expect(() => p.wgMitProfilenEinrichten('Test-WG', ['Ayşe'])).toThrow('Mindestens 2 Profile anlegen.');
+    expect(() => p.wgMitProfilenEinrichten('Test-WG', ['Ayşe', '   '])).toThrow('Mindestens 2 Profile anlegen.');
+    expect(repo.ladeWg().mitglieder).toHaveLength(0);
+  });
+  test('KT-06e: doppelte Namen, leerer WG-Name, 9 Profile und zweite Einrichtung werden abgelehnt', () => {
+    const repo = new InMemoryRepository();
+    const p = new ProfilService(repo);
+    expect(() => p.wgMitProfilenEinrichten('Test-WG', ['Ben', 'ben'])).toThrow('Jeder Name darf nur einmal vorkommen.');
+    expect(() => p.wgMitProfilenEinrichten('  ', ['A', 'B'])).toThrow('Der WG-Name darf nicht leer sein.');
+    expect(() => p.wgMitProfilenEinrichten('Test-WG', ['1', '2', '3', '4', '5', '6', '7', '8', '9'])).toThrow('Maximal 8 Profile.');
+    expect(repo.ladeWg().mitglieder).toHaveLength(0);
+    p.wgMitProfilenEinrichten('Test-WG', ['A', 'B']);
+    expect(() => p.wgMitProfilenEinrichten('Test-WG', ['C', 'D'])).toThrow('Die WG ist bereits eingerichtet.');
+  });
+});
+
 describe('UC-01 Profil auswählen', () => {
   test('KT-01a: vorhandenes Profil wird zurückgegeben', () => {
     const { profil, ben } = setup();

@@ -1,7 +1,7 @@
 // App-Zustand: hält das Repository, die Services und das ausgewählte Profil.
 // Alle Screens greifen über useApp() auf die Kernlogik zu (siehe Komponentendiagramm).
 import React, { createContext, useContext, useMemo, useState } from 'react';
-import { WgRepository } from '../core/repository';
+import { InMemoryRepository, WgRepository } from '../core/repository';
 import {
   BudgetService, EinkaufslisteService, ErinnerungsService, FinanzService, ProfilService, PutzplanService,
 } from '../core/services';
@@ -18,6 +18,8 @@ export interface AppServices {
   erinnerung: ErinnerungsService;
   aktuellesMitglied: Mitglied | null;
   setAktuellesMitglied: (m: Mitglied | null) => void;
+  /** Demo: mit einer leeren WG neu beginnen (zeigt die WG-Einrichtung, UC-06). */
+  neueLeereWg: () => void;
   /** Nach jeder Änderung aufrufen, damit die Screens neu gezeichnet werden. */
   aktualisieren: () => void;
   version: number;
@@ -27,7 +29,7 @@ const AppContext = createContext<AppServices | null>(null);
 
 export function AppProvider({ repo, children }: { repo?: WgRepository; children: React.ReactNode }) {
   // TODO (Nazlım): InMemoryRepository durch FirestoreRepository ersetzen.
-  const r = useMemo(() => repo ?? erzeugeDemoRepository(), [repo]);
+  const [r, setR] = useState<WgRepository>(() => repo ?? erzeugeDemoRepository());
   const [aktuellesMitglied, setAktuellesMitglied] = useState<Mitglied | null>(null);
   const [version, setVersion] = useState(0);
   const value = useMemo<AppServices>(() => ({
@@ -40,6 +42,7 @@ export function AppProvider({ repo, children }: { repo?: WgRepository; children:
     erinnerung: new ErinnerungsService(r),
     aktuellesMitglied,
     setAktuellesMitglied,
+    neueLeereWg: () => { setR(new InMemoryRepository()); setAktuellesMitglied(null); },
     aktualisieren: () => setVersion(v => v + 1),
     version,
   }), [r, aktuellesMitglied, version]);
