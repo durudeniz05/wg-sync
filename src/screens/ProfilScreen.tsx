@@ -10,7 +10,7 @@ import { MAX_MITGLIEDER, MIN_MITGLIEDER } from '../core/services';
 import { gemerktesProfilLaden, profilMerken, profilVergessen } from '../state/profilSpeicher';
 
 export default function ProfilScreen() {
-  const { repo, profil, setAktuellesMitglied, neueLeereWg, aktualisieren } = useApp();
+  const { repo, profil, setAktuellesMitglied, neueLeereWg, demoModus, aktualisieren } = useApp();
   const wg = repo.ladeWg();
   const [fehler, setFehler] = useState<string | null>(null);
 
@@ -46,9 +46,11 @@ export default function ProfilScreen() {
           <Text style={styles.knopfText}>{m.name}</Text>
         </TouchableOpacity>
       ))}
-      <TouchableOpacity style={styles.link} onPress={() => { profilVergessen(); neueLeereWg(); }}>
-        <Text style={styles.linkText}>Neue WG einrichten (Demo)</Text>
-      </TouchableOpacity>
+      {demoModus && (
+        <TouchableOpacity style={styles.link} onPress={() => { profilVergessen(); neueLeereWg(); }}>
+          <Text style={styles.linkText}>Neue WG einrichten (Demo)</Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
 }

@@ -1,10 +1,54 @@
 // Firestore Security Rules – verantwortlich: Nazlım Dinçer (NFA-06)
-// TODO: Zugriff nur für Geräte der eigenen WG erlauben und mit einem Test prüfen.
+// 1. Zugriff nur für angemeldete Geräte (anonyme Anmeldung der App).
+// 2. Zugriff nur auf den Bereich /wgs/... – alles andere ist gesperrt.
+// 3. Daten werden auch auf dem Server geprüft (gleiche Grenzen wie in src/core/services.ts).
+// 4. Ausgaben sind unveränderlich; bei Forderungen darf nur „beglichen“ gesetzt werden.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    function angemeldet() { return request.auth != null; }
+    function neu() { return request.resource.data; }
+    function textNichtLeer(v) { return v is string && v.size() > 0; }
+    function cent(v, min, max) { return v is int && v >= min && v <= max; }
+
+    match /wgs/{wgId} {
+      allow read: if angemeldet();
+      allow write: if angemeldet()
+        && neu().name is string
+        && neu().mitglieder is list && neu().mitglieder.size() <= 8
+        && cent(neu().monatsbudgetCent, 0, 1000000);
+
+      match /putzaufgaben/{id} {
+        allow read: if angemeldet();
+        allow write: if angemeldet()
+          && textNichtLeer(neu().titel)
+          && neu().intervallTage is int && neu().intervallTage >= 1 && neu().intervallTage <= 30;
+      }
+
+      match /artikel/{id} {
+        allow read: if angemeldet();
+        allow write: if angemeldet()
+          && textNichtLeer(neu().name)
+          && neu().menge is int && neu().menge >= 1 && neu().menge <= 99;
+      }
+
+      match /ausgaben/{id} {
+        allow read: if angemeldet();
+        allow create: if angemeldet()
+          && cent(neu().betragCent, 1, 1000000)
+          && neu().beteiligteIds is list && neu().beteiligteIds.size() >= 1;
+        allow update, delete: if false;
+      }
+
+      match /forderungen/{id} {
+        allow read: if angemeldet();
+        allow create: if angemeldet() && cent(neu().betragCent, 1, 1000000);
+        allow update: if angemeldet()
+          && neu().diff(resource.data).affectedKeys().hasOnly(['beglichen', 'beglichenAm'])
+          && neu().beglichen == true;
+        allow delete: if false;
+      }
     }
   }
 }

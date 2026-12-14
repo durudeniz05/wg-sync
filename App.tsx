@@ -19,7 +19,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 function Hauptansicht() {
-  const { aktuellesMitglied, setAktuellesMitglied } = useApp();
+  const { aktuellesMitglied, setAktuellesMitglied, speicherFehler } = useApp();
   const [tab, setTab] = useState<Tab>('putzplan');
 
   // Ohne ausgewähltes Profil wird immer der Profil-Screen gezeigt (UC-01, UC-06).
@@ -33,6 +33,7 @@ function Hauptansicht() {
           <Text style={styles.wechselnText}>Profil wechseln</Text>
         </TouchableOpacity>
       </View>
+      {speicherFehler && <Text style={styles.fehler}>{speicherFehler}</Text>}
       <View style={styles.inhalt}>
         {tab === 'putzplan' && <PutzplanScreen />}
         {tab === 'einkauf' && <EinkaufslisteScreen />}
@@ -64,6 +65,7 @@ export default function App() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   inhalt: { flex: 1 },
+  fehler: { backgroundColor: '#FDECEA', color: '#B3261E', fontSize: 14, padding: 8 },
   kopf: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#ddd' },
   kopfText: { fontSize: 15, fontWeight: '600' },
   wechseln: { minHeight: 44, justifyContent: 'center' },
